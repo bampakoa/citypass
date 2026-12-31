@@ -1,18 +1,18 @@
 import { Component } from '@angular/core';
-import { RouterOutlet, RouterLink } from '@angular/router';
-import { NzLayoutModule } from 'ng-zorro-antd/layout';
-import { NzMenuModule } from 'ng-zorro-antd/menu';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatButtonModule } from '@angular/material/button';
 
 @Component({
   selector: 'app-root',
   imports: [
     RouterOutlet,
-    NzLayoutModule,
-    NzMenuModule,
-    RouterLink
+    RouterLink,
+    RouterLinkActive,
+    MatToolbarModule,
+    MatButtonModule
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
-export class App {
-}
+export class App {}

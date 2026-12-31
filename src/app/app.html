@@ -1,20 +1,18 @@
-<nz-layout class="app-layout">
-  <nz-header>
-    <div class="logo">
-      <a>
-        <img src="https://ng.ant.design/assets/img/logo.svg" alt="logo">
-        <h1>CityPass Parking</h1>
-      </a>
-    </div>
-    <ul nz-menu class="top-nav" nzTheme="dark" nzMode="horizontal">
-      <li nz-menu-item routerLinkActive="ant-menu-item-selected" routerLink="/welcome">Home</li>
-      <li nz-menu-item routerLink="/tickets">Tickets</li>
-      <li nz-menu-item routerLink="/cars">Cars</li>
-    </ul>
-  </nz-header>
-  <nz-content>
+<div class="app-layout">
+  <mat-toolbar color="primary" class="app-header">
+    <a class="logo" routerLink="/welcome">
+      <img src="logo.svg" alt="CityPass Parking logo" width="32" height="32">
+      <h1>CityPass Parking</h1>
+    </a>
+    <nav class="top-nav" aria-label="Main navigation">
+      <a mat-button routerLink="/welcome" routerLinkActive="active-link">Home</a>
+      <a mat-button routerLink="/tickets" routerLinkActive="active-link">Tickets</a>
+      <a mat-button routerLink="/cars" routerLinkActive="active-link">Cars</a>
+    </nav>
+  </mat-toolbar>
+  <main class="content">
     <div class="inner-content">
-      <router-outlet></router-outlet>
+      <router-outlet />
     </div>
-  </nz-content>
-</nz-layout>
+  </main>
+</div>

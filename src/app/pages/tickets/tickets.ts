@@ -1,36 +1,36 @@
-import { Component, inject, model, signal, viewChild } from '@angular/core';
-import { NzFormModule } from 'ng-zorro-antd/form';
-import { NzInputModule } from 'ng-zorro-antd/input';
-import {
-  NzDatePickerModule
-} from 'ng-zorro-antd/date-picker';
+import { Component, inject, model, viewChild } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { NzButtonModule } from 'ng-zorro-antd/button';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatTimepickerModule } from '@angular/material/timepicker';
 import { Parking } from '../../parking';
-import { NzModalModule } from 'ng-zorro-antd/modal';
+import { AiCreatorDialog } from './ai-creator-dialog';
 
 @Component({
   selector: 'app-ticket',
   imports: [
-    NzFormModule,
-    NzInputModule,
-    NzDatePickerModule,
     FormsModule,
-    NzButtonModule,
-    NzModalModule
+    MatFormFieldModule,
+    MatInputModule,
+    MatDatepickerModule,
+    MatTimepickerModule,
+    MatButtonModule,
+    MatDialogModule
   ],
   templateUrl: './tickets.html',
   styleUrl: './tickets.scss'
 })
 export class Tickets {
-  private parkingService = inject(Parking);
-  private form = viewChild.required(NgForm);
+  private readonly parkingService = inject(Parking);
+  private readonly dialog = inject(MatDialog);
+  private readonly form = viewChild.required(NgForm);
+
   readonly plateNo = model('');
-  readonly arrival = model(new Date());
+  readonly arrival = model<Date>(new Date());
   readonly location = model('');
-  readonly isVisible = model(false);
-  readonly isLoading = signal(false);
-  readonly prompt = model('');
 
   add() {
     this.parkingService.createTicket({
@@ -41,13 +41,9 @@ export class Tickets {
     this.form().reset();
   }
 
-  async ok() {
-    this.isLoading.set(true);
-    try {
-      await this.parkingService.ask(this.prompt());
-      this.prompt.set('');
-    } finally {
-      this.isLoading.set(false);
-    }
+  openAiCreator() {
+    this.dialog.open(AiCreatorDialog, {
+      width: '480px'
+    });
   }
 }

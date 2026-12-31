@@ -1,47 +1,57 @@
-<form nz-form #ticketForm="ngForm" (ngSubmit)="add()">
-  <nz-form-item>
-    <nz-form-label nzFor="plateNo" nzRequired>
-      Plate number
-    </nz-form-label>
-    <nz-form-control>
-      <input nz-input name="plateNo" id="plateNo" [(ngModel)]="plateNo" required />
-    </nz-form-control>
-  </nz-form-item>
-  <nz-form-item>
-    <nz-form-label nzRequired>Arrival</nz-form-label>
-    <nz-form-control>
-      <nz-date-picker name="arrival" nzShowTime [(ngModel)]="arrival" required />
-    </nz-form-control>
-  </nz-form-item>
-  <nz-form-item>
-    <nz-form-label nzFor="location" nzRequired>
-      Location
-    </nz-form-label>
-    <nz-form-control>
-      <input nz-input name="location" id="location" [(ngModel)]="location" required />
-    </nz-form-control>
-  </nz-form-item>
-  <nz-form-item>
-    <nz-form-control>
-      <button
-        nz-button
-        nzType="primary"
-        type="submit"
-        [disabled]="ticketForm.invalid"
-      >Submit</button>
-      <button
-        nz-button
-        nzType="link"
-        type="button"
-        (click)="isVisible.set(true)"
-        >AI Creator
-      </button>
-    </nz-form-control>
-  </nz-form-item>
+<section class="page-header">
+  <h1>Create a Parking Ticket</h1>
+  <p>
+    Enter the vehicle's license plate, arrival date and time, and parking location below.
+    Prefer natural language? Select <strong>AI Creator</strong> to let the assistant create
+    the ticket from a plain description.
+  </p>
+</section>
+
+<form class="ticket-form" #ticketForm="ngForm" (ngSubmit)="add()">
+  <mat-form-field appearance="outline">
+    <mat-label>Plate number</mat-label>
+    <input matInput name="plateNo" id="plateNo" [(ngModel)]="plateNo" required />
+  </mat-form-field>
+
+  <div class="arrival-row">
+    <mat-form-field appearance="outline">
+      <mat-label>Arrival date</mat-label>
+      <input
+        matInput
+        name="arrivalDate"
+        [matDatepicker]="datePicker"
+        [(ngModel)]="arrival"
+        required
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+      <mat-datepicker #datePicker />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Arrival time</mat-label>
+      <input
+        matInput
+        name="arrivalTime"
+        [matTimepicker]="timePicker"
+        [(ngModel)]="arrival"
+        required
+      />
+      <mat-timepicker-toggle matIconSuffix [for]="timePicker" />
+      <mat-timepicker #timePicker />
+    </mat-form-field>
+  </div>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Location</mat-label>
+    <input matInput name="location" id="location" [(ngModel)]="location" required />
+  </mat-form-field>
+
+  <div class="actions">
+    <button mat-flat-button type="submit" [disabled]="ticketForm.invalid">
+      Submit
+    </button>
+    <button mat-button type="button" (click)="openAiCreator()">
+      AI Creator
+    </button>
+  </div>
 </form>
-<nz-modal [(nzVisible)]="isVisible" nzTitle="AI Creator" (nzOnCancel)="isVisible.set(false)" (nzOnOk)="ok()" [nzOkDisabled]="!prompt()" [nzOkLoading]="isLoading()">
-  <ng-container *nzModalContent>
-    <textarea [(ngModel)]="prompt" rows="3" placeholder="Enter ticket details" nz-input>
-    </textarea>
-  </ng-container>
-</nz-modal>

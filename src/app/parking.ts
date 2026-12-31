@@ -7,7 +7,7 @@ import {
   Schema
 } from 'firebase/ai';
 import { FirebaseApp } from 'firebase/app';
-import { NzNotificationService } from 'ng-zorro-antd/notification';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Ticket } from './ticket';
 
 @Injectable({
@@ -16,8 +16,8 @@ import { Ticket } from './ticket';
 export class Parking {
   readonly tickets = signal<Ticket[]>([]);
   private readonly chat: ChatSession;
-  private notification = inject(NzNotificationService);
-  
+  private snackBar = inject(MatSnackBar);
+
   constructor(@Inject('FIREBASE_APP') firebaseApp: FirebaseApp) {
     const toolset: FunctionDeclarationsTool = {
       functionDeclarations: [
@@ -51,7 +51,7 @@ export class Parking {
     `;
 
     const ai = getAI(firebaseApp);
-    
+
     const model = getGenerativeModel(ai, {
       model: 'gemini-3.8-flash',
       systemInstruction: instructions,
@@ -65,10 +65,10 @@ export class Parking {
     try {
       await this.chat.sendMessage(prompt);
     } catch (error) {
-      this.notification.create(
-        'error',
-        'Ticket Error',
-        error instanceof Error ? error.message : 'Failed to create ticket'
+      this.snackBar.open(
+        error instanceof Error ? error.message : 'Failed to create ticket',
+        'Close',
+        { duration: 5000 }
       );
     }
   }
@@ -79,6 +79,8 @@ export class Parking {
       ticket
     ]);
 
-    this.notification.create('success', 'Ticket Added', 'Plate no: ' + ticket.plateNo);
+    this.snackBar.open('Ticket Added: ' + ticket.plateNo, 'Close', {
+      duration: 4000
+    });
   }
 }

@@ -7,6 +7,16 @@ import {
   Schema
 } from 'firebase/ai';
 import { FirebaseApp } from 'firebase/app';
+import {
+  addDoc,
+  collection,
+  Firestore,
+  getDocs,
+  getFirestore,
+  orderBy,
+  query,
+  Timestamp
+} from 'firebase/firestore/lite';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Ticket } from './ticket';
 
@@ -15,10 +25,14 @@ import { Ticket } from './ticket';
 })
 export class Parking {
   readonly tickets = signal<Ticket[]>([]);
+  private readonly db: Firestore;
   private readonly chat: ChatSession;
-  private snackBar = inject(MatSnackBar);
+  private readonly snackBar = inject(MatSnackBar);
 
   constructor(@Inject('FIREBASE_APP') firebaseApp: FirebaseApp) {
+    this.db = getFirestore(firebaseApp);
+    void this.loadTickets();
+
     const toolset: FunctionDeclarationsTool = {
       functionDeclarations: [
         {
@@ -73,14 +87,52 @@ export class Parking {
     }
   }
 
-  createTicket(ticket: Ticket) {
-    this.tickets.update(tickets => [
-      ...tickets,
-      ticket
-    ]);
+  async loadTickets(): Promise<void> {
+    try {
+      const ticketsQuery = query(collection(this.db, 'tickets'), orderBy('arrival', 'desc'));
+      const snapshot = await getDocs(ticketsQuery);
+      this.tickets.set(
+        snapshot.docs.map((doc) => {
+          const data = doc.data();
+          const arrival = data['arrival'];
+          return {
+            id: doc.id,
+            plateNo: String(data['plateNo'] ?? ''),
+            arrival: arrival instanceof Timestamp ? arrival.toDate() : new Date(arrival),
+            location: String(data['location'] ?? '')
+          };
+        })
+      );
+    } catch (error) {
+      this.snackBar.open(
+        error instanceof Error ? error.message : 'Failed to load tickets',
+        'Close',
+        { duration: 5000 }
+      );
+    }
+  }
 
-    this.snackBar.open('Ticket Added: ' + ticket.plateNo, 'Close', {
-      duration: 4000
-    });
+  async createTicket(ticket: Ticket): Promise<boolean> {
+    try {
+      await addDoc(collection(this.db, 'tickets'), {
+        plateNo: ticket.plateNo,
+        arrival: ticket.arrival,
+        location: ticket.location
+      });
+
+      await this.loadTickets();
+
+      this.snackBar.open('Ticket Added: ' + ticket.plateNo, 'Close', {
+        duration: 4000
+      });
+      return true;
+    } catch (error) {
+      this.snackBar.open(
+        error instanceof Error ? error.message : 'Failed to save ticket',
+        'Close',
+        { duration: 5000 }
+      );
+      return false;
+    }
   }
 }

@@ -1,0 +1,101 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: tickets
+// Document ID: auto-generated (via addDoc)
+// Fields:
+//   - plateNo: string (required, non-blank, 1..20 chars) - vehicle license plate
+//   - arrival: timestamp (required) - arrival date and time (Date -> Timestamp)
+//   - location: string (required, non-blank, 1..200 chars) - parking location/coords
+//
+// App Queries & Operations:
+//   - Realtime list: onSnapshot(query(collection(db, 'tickets'), orderBy('arrival', 'desc')))
+//   - Create: addDoc(collection(db, 'tickets'), { plateNo, arrival, location })
+//   - Update / Delete: not used by the client (explicitly denied)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated with Firebase Auth.
+    // Not yet enforced on /tickets because the app currently only uses
+    // Firebase App Check (no Firebase Auth). Enable once Auth is added.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Validate that all required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that a value is a non-blank string within [minLen, maxLen]
+    function isNonBlankString(value, minLen, maxLen) {
+      return value is string &&
+        value.size() >= minLen &&
+        value.size() <= maxLen &&
+        value.trim().size() > 0;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Strict schema, type, and size validation for a ticket document.
+    // Always call this validator in create (and update, if later enabled).
+    function isValidTicket(data) {
+      return hasRequiredFields(['plateNo', 'arrival', 'location']) &&
+        hasOnlyAllowedFields(['plateNo', 'arrival', 'location']) &&
+        isNonBlankString(data.plateNo, 1, 20) &&
+        data.arrival is timestamp &&
+        isNonBlankString(data.location, 1, 200);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /tickets/{ticketId} {
+      // WARNING: Firebase Authentication is NOT enabled in this app yet
+      // (only Firebase App Check with ReCaptchaV3Provider is initialized).
+      // Anyone who can reach this database (or passes App Check if enforced)
+      // can read all tickets and create schema-valid tickets.
+      //
+      // Once Firebase Auth is added, lock down access by replacing the
+      // read/create rules below with:
+      //   allow read: if isAuthenticated();
+      //   allow create: if isAuthenticated() && isValidTicket(request.resource.data);
+      //
+      // For per-user isolation, also add an immutable `ownerId` field equal
+      // to `request.auth.uid` on create and check `resource.data.ownerId == request.auth.uid`.
+      allow read: if true;
+      allow create: if isValidTicket(request.resource.data);
+
+      // Client does not update or delete tickets.
+      // If updates are added later, require auth, call isValidTicket(), and
+      // protect immutable fields (e.g. createdAt / ownerId).
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Default deny all other collections and paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -32,13 +32,15 @@ export class Tickets {
   readonly arrival = model<Date>(new Date());
   readonly location = model('');
 
-  add() {
-    this.parkingService.createTicket({
+  async add() {
+    const saved = await this.parkingService.createTicket({
       plateNo: this.plateNo(),
       arrival: this.arrival(),
       location: this.location()
     });
-    this.form().reset();
+    if (saved) {
+      this.form().reset();
+    }
   }
 
   openAiCreator() {

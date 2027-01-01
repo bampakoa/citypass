@@ -14,4 +14,8 @@ export class Cars {
 
   readonly displayedColumns = ['plateNo', 'arrival', 'location'];
   readonly tickets = this.parkingService.tickets;
+
+  constructor() {
+    void this.parkingService.loadTickets();
+  }
 }

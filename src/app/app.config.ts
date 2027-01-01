@@ -1,7 +1,11 @@
-(self as any)['FIREBASE_APPCHECK_DEBUG_TOKEN'] = 'Your debug token';
-
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
+
+import { environment } from '../environments/environment';
+
+if (environment.appCheckDebugToken) {
+  (self as any)['FIREBASE_APPCHECK_DEBUG_TOKEN'] = environment.appCheckDebugToken;
+}
 
 import { routes } from './app.routes';
 import { registerLocaleData } from '@angular/common';
@@ -15,7 +19,7 @@ import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 registerLocaleData(en);
 
 const firebaseConfig = {
-  apiKey: 'Your API key',
+  apiKey: 'AIzaSyASVxWE5zqZrifRelwoIt1ZFGwyOjEuv6o',
   authDomain: 'citypass-35440.firebaseapp.com',
   projectId: 'citypass-35440',
   storageBucket: 'citypass-35440.firebasestorage.app',

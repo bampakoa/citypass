@@ -1,4 +1,4 @@
-import { Component, inject, model, signal } from '@angular/core';
+import { Component, inject, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -33,14 +33,10 @@ import { Parking } from '../../parking';
       <button
         mat-flat-button
         type="button"
-        [disabled]="!prompt() || isLoading()"
+        [disabled]="!prompt()"
         (click)="submit()"
       >
-        @if (isLoading()) {
-          Creating...
-        } @else {
-          OK
-        }
+        OK
       </button>
     </mat-dialog-actions>
   `,
@@ -56,20 +52,14 @@ export class AiCreatorDialog {
   private readonly dialogRef = inject(MatDialogRef<AiCreatorDialog>);
 
   readonly prompt = model('');
-  readonly isLoading = signal(false);
 
   cancel() {
     this.dialogRef.close();
   }
 
   async submit() {
-    this.isLoading.set(true);
-    try {
-      await this.parkingService.ask(this.prompt());
-      this.prompt.set('');
-      this.dialogRef.close();
-    } finally {
-      this.isLoading.set(false);
-    }
+    await this.parkingService.ask(this.prompt());
+    this.prompt.set('');
+    this.dialogRef.close();
   }
 }

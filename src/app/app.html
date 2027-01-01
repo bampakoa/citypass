@@ -1,4 +1,9 @@
 <div class="app-layout">
+  <div class="global-progress">
+    @if (isLoading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+  </div>
   <mat-toolbar color="primary" class="app-header">
     <a class="logo" routerLink="/welcome">
       <img src="logo.svg" alt="CityPass Parking logo" width="32" height="32">

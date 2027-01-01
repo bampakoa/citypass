@@ -1,4 +1,4 @@
-import { inject, Inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Inject, Injectable, signal } from '@angular/core';
 import {
   ChatSession,
   FunctionDeclarationsTool,
@@ -25,6 +25,8 @@ import { Ticket } from './ticket';
 })
 export class Parking {
   readonly tickets = signal<Ticket[]>([]);
+  private readonly pendingCount = signal(0);
+  readonly isLoading = computed(() => this.pendingCount() > 0);
   private readonly db: Firestore;
   private readonly chat: ChatSession;
   private readonly snackBar = inject(MatSnackBar);
@@ -46,7 +48,7 @@ export class Parking {
             }
           }),
           functionReference: (args: Record<string, string>) => {
-            this.createTicket({
+            return this.createTicket({
               plateNo: args['plateNo'],
               arrival: new Date(args['arrival']),
               location: args['location']
@@ -76,6 +78,7 @@ export class Parking {
   }
 
   async ask(prompt: string) {
+    this.pendingCount.update((count) => count + 1);
     try {
       await this.chat.sendMessage(prompt);
     } catch (error) {
@@ -84,10 +87,13 @@ export class Parking {
         'Close',
         { duration: 5000 }
       );
+    } finally {
+      this.pendingCount.update((count) => Math.max(0, count - 1));
     }
   }
 
   async loadTickets(): Promise<void> {
+    this.pendingCount.update((count) => count + 1);
     try {
       const ticketsQuery = query(collection(this.db, 'tickets'), orderBy('arrival', 'desc'));
       const snapshot = await getDocs(ticketsQuery);
@@ -109,10 +115,13 @@ export class Parking {
         'Close',
         { duration: 5000 }
       );
+    } finally {
+      this.pendingCount.update((count) => Math.max(0, count - 1));
     }
   }
 
   async createTicket(ticket: Ticket): Promise<boolean> {
+    this.pendingCount.update((count) => count + 1);
     try {
       await addDoc(collection(this.db, 'tickets'), {
         plateNo: ticket.plateNo,
@@ -133,6 +142,8 @@ export class Parking {
         { duration: 5000 }
       );
       return false;
+    } finally {
+      this.pendingCount.update((count) => Math.max(0, count - 1));
     }
   }
 }

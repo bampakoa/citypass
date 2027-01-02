@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
-import { Parking } from '../../parking';
+import { Parking } from '../parking';
 
 @Component({
   selector: 'app-cars',

@@ -1,4 +1,4 @@
-import { computed, inject, Inject, Injectable, signal } from '@angular/core';
+import { Inject, Injectable, signal } from '@angular/core';
 import {
   ChatSession,
   FunctionDeclarationsTool,
@@ -17,19 +17,26 @@ import {
   query,
   Timestamp
 } from 'firebase/firestore/lite';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { Ticket } from './ticket';
+
+export interface ChatMessage {
+  sender: 'user' | 'agent' | 'error';
+  text: string;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class Parking {
   readonly tickets = signal<Ticket[]>([]);
-  private readonly pendingCount = signal(0);
-  readonly isLoading = computed(() => this.pendingCount() > 0);
+  readonly messages = signal<ChatMessage[]>([
+    {
+      sender: 'agent',
+      text: 'Hi! Describe a parking ticket (plate number, arrival time, and location) and I will add it for you.'
+    }
+  ]);
   private readonly db: Firestore;
   private readonly chat: ChatSession;
-  private readonly snackBar = inject(MatSnackBar);
 
   constructor(@Inject('FIREBASE_APP') firebaseApp: FirebaseApp) {
     this.db = getFirestore(firebaseApp);
@@ -47,12 +54,19 @@ export class Parking {
               location: Schema.string()
             }
           }),
-          functionReference: (args: Record<string, string>) => {
-            return this.createTicket({
+          functionReference: async (args: Record<string, string>) => {
+            const ticket: Ticket = {
               plateNo: args['plateNo'],
               arrival: new Date(args['arrival']),
               location: args['location']
-            });
+            };
+            const success = await this.createTicket(ticket);
+            return {
+              success,
+              plateNo: ticket.plateNo,
+              arrival: args['arrival'],
+              location: ticket.location
+            };
           }
         }
       ]
@@ -61,15 +75,13 @@ export class Parking {
       Welcome to citypass.
       You are an agent for this car parking validator.
       You will assist users by submitting parking tickets.
-      You can convert date phrases to ISO strings and
-      act as a geocode service to convert a location or address
-      to coordinates long/lat.
+      You can also convert date phrases to ISO strings.
     `;
 
     const ai = getAI(firebaseApp);
 
     const model = getGenerativeModel(ai, {
-      model: 'gemini-3.8-flash',
+      model: 'gemini-helium',
       systemInstruction: instructions,
       tools: [toolset]
     });
@@ -77,23 +89,27 @@ export class Parking {
     this.chat = model.startChat();
   }
 
-  async ask(prompt: string) {
-    this.pendingCount.update((count) => count + 1);
+  private addMessage(message: ChatMessage): void {
+    this.messages.update((list) => [...list, message]);
+  }
+
+  async ask(prompt: string): Promise<void> {
+    this.addMessage({ sender: 'user', text: prompt });
     try {
-      await this.chat.sendMessage(prompt);
+      const result = await this.chat.sendMessage(prompt);
+      const text = result.response.text();
+      if (text) {
+        this.addMessage({ sender: 'agent', text });
+      }
     } catch (error) {
-      this.snackBar.open(
-        error instanceof Error ? error.message : 'Failed to create ticket',
-        'Close',
-        { duration: 5000 }
-      );
-    } finally {
-      this.pendingCount.update((count) => Math.max(0, count - 1));
+      this.addMessage({
+        sender: 'error',
+        text: error instanceof Error ? error.message : 'Failed to create ticket'
+      });
     }
   }
 
   async loadTickets(): Promise<void> {
-    this.pendingCount.update((count) => count + 1);
     try {
       const ticketsQuery = query(collection(this.db, 'tickets'), orderBy('arrival', 'desc'));
       const snapshot = await getDocs(ticketsQuery);
@@ -110,18 +126,14 @@ export class Parking {
         })
       );
     } catch (error) {
-      this.snackBar.open(
-        error instanceof Error ? error.message : 'Failed to load tickets',
-        'Close',
-        { duration: 5000 }
-      );
-    } finally {
-      this.pendingCount.update((count) => Math.max(0, count - 1));
+      this.addMessage({
+        sender: 'error',
+        text: error instanceof Error ? error.message : 'Failed to load tickets'
+      });
     }
   }
 
   async createTicket(ticket: Ticket): Promise<boolean> {
-    this.pendingCount.update((count) => count + 1);
     try {
       await addDoc(collection(this.db, 'tickets'), {
         plateNo: ticket.plateNo,
@@ -131,19 +143,17 @@ export class Parking {
 
       await this.loadTickets();
 
-      this.snackBar.open('Ticket Added: ' + ticket.plateNo, 'Close', {
-        duration: 4000
+      this.addMessage({
+        sender: 'agent',
+        text: 'Ticket Added: ' + ticket.plateNo
       });
       return true;
     } catch (error) {
-      this.snackBar.open(
-        error instanceof Error ? error.message : 'Failed to save ticket',
-        'Close',
-        { duration: 5000 }
-      );
+      this.addMessage({
+        sender: 'error',
+        text: error instanceof Error ? error.message : 'Failed to save ticket'
+      });
       return false;
-    } finally {
-      this.pendingCount.update((count) => Math.max(0, count - 1));
     }
   }
 }

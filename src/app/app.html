@@ -1,23 +1,25 @@
 <div class="app-layout">
-  <div class="global-progress">
-    @if (isLoading()) {
-      <mat-progress-bar mode="indeterminate" />
-    }
-  </div>
   <mat-toolbar color="primary" class="app-header">
     <a class="logo" routerLink="/welcome">
       <img src="logo.svg" alt="CityPass Parking logo" width="32" height="32">
       <h1>CityPass Parking</h1>
     </a>
-    <nav class="top-nav" aria-label="Main navigation">
-      <a mat-button routerLink="/welcome" routerLinkActive="active-link">Home</a>
-      <a mat-button routerLink="/tickets" routerLinkActive="active-link">Tickets</a>
-      <a mat-button routerLink="/cars" routerLinkActive="active-link">Cars</a>
-    </nav>
+    <span class="spacer"></span>
+    <button mat-button type="button" (click)="aiDrawer.toggle()">
+      <mat-icon>auto_awesome</mat-icon>
+      Parking Assistant
+    </button>
   </mat-toolbar>
-  <main class="content">
-    <div class="inner-content">
-      <router-outlet />
-    </div>
-  </main>
+  <mat-drawer-container class="app-drawer-container" autosize>
+    <mat-drawer #aiDrawer mode="side" position="end" class="ai-drawer">
+      <app-parking-assistant (closed)="aiDrawer.close()" />
+    </mat-drawer>
+    <mat-drawer-content>
+      <main class="content">
+        <div class="inner-content">
+          <router-outlet />
+        </div>
+      </main>
+    </mat-drawer-content>
+  </mat-drawer-container>
 </div>

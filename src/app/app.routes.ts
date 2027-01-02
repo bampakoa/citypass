@@ -1,15 +1,9 @@
 import { Routes } from '@angular/router';
+import { Tickets } from './tickets/tickets';
 
 export const routes: Routes = [
   {
     path: '',
-    pathMatch: 'full',
-    redirectTo: '/cars'
-  },
-  {
-    path: 'cars',
-    loadChildren: () =>
-      import('./cars/cars.routes')
-        .then(m => m.CARS_ROUTES)
+    component: Tickets
   }
 ];

@@ -1,4 +1,4 @@
-import { Inject, Injectable, signal } from '@angular/core';
+import { inject, Inject, Injectable, signal } from '@angular/core';
 import {
   ChatSession,
   FunctionDeclarationsTool,
@@ -7,17 +7,8 @@ import {
   Schema
 } from 'firebase/ai';
 import { FirebaseApp } from 'firebase/app';
-import {
-  addDoc,
-  collection,
-  Firestore,
-  getDocs,
-  getFirestore,
-  orderBy,
-  query,
-  Timestamp
-} from 'firebase/firestore/lite';
 import { Ticket } from './ticket';
+import { TicketStore } from './ticket-store';
 
 export interface ChatMessage {
   sender: 'user' | 'agent' | 'error';
@@ -28,19 +19,17 @@ export interface ChatMessage {
   providedIn: 'root'
 })
 export class Parking {
-  readonly tickets = signal<Ticket[]>([]);
+  private readonly ticketStore = inject(TicketStore);
+  readonly tickets = this.ticketStore.tickets;
   readonly messages = signal<ChatMessage[]>([
     {
       sender: 'agent',
       text: 'Hi! Describe a parking ticket (plate number, arrival time, and location) and I will add it for you.'
     }
   ]);
-  private readonly db: Firestore;
   private readonly chat: ChatSession;
 
   constructor(@Inject('FIREBASE_APP') firebaseApp: FirebaseApp) {
-    this.db = getFirestore(firebaseApp);
-    void this.loadTickets();
 
     const toolset: FunctionDeclarationsTool = {
       functionDeclarations: [
@@ -109,51 +98,8 @@ export class Parking {
     }
   }
 
-  async loadTickets(): Promise<void> {
-    try {
-      const ticketsQuery = query(collection(this.db, 'tickets'), orderBy('arrival', 'desc'));
-      const snapshot = await getDocs(ticketsQuery);
-      this.tickets.set(
-        snapshot.docs.map((doc) => {
-          const data = doc.data();
-          const arrival = data['arrival'];
-          return {
-            id: doc.id,
-            plateNo: String(data['plateNo'] ?? ''),
-            arrival: arrival instanceof Timestamp ? arrival.toDate() : new Date(arrival),
-            location: String(data['location'] ?? '')
-          };
-        })
-      );
-    } catch (error) {
-      this.addMessage({
-        sender: 'error',
-        text: error instanceof Error ? error.message : 'Failed to load tickets'
-      });
-    }
-  }
-
-  async createTicket(ticket: Ticket): Promise<boolean> {
-    try {
-      await addDoc(collection(this.db, 'tickets'), {
-        plateNo: ticket.plateNo,
-        arrival: ticket.arrival,
-        location: ticket.location
-      });
-
-      await this.loadTickets();
-
-      this.addMessage({
-        sender: 'agent',
-        text: 'Ticket Added: ' + ticket.plateNo
-      });
-      return true;
-    } catch (error) {
-      this.addMessage({
-        sender: 'error',
-        text: error instanceof Error ? error.message : 'Failed to save ticket'
-      });
-      return false;
-    }
+  createTicket(ticket: Ticket): boolean {
+    this.ticketStore.add(ticket);
+    return true;
   }
 }
